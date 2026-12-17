@@ -1,0 +1,107 @@
+def lcs(s1: str, s2: str) -> int:
+    n, m = len(s1), len(s2)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if s1[i - 1] == s2[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[n][m]
+
+
+def levenshtein(s1: str, s2: str) -> int:
+    n, m = len(s1), len(s2)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1):
+        dp[i][0] = i
+    for j in range(m + 1):
+        dp[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            if s1[i - 1] == s2[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(
+                    dp[i - 1][j],
+                    dp[i][j - 1],
+                    dp[i - 1][j - 1]  # замена
+                )
+    return dp[n][m]
+
+
+def coin_change(coins: list[int], amount: int) -> int:
+    INF = float('inf')
+    dp = [INF] * (amount + 1)
+    dp[0] = 0
+    for s in range(1, amount + 1):
+        for c in coins:
+            if s - c >= 0 and dp[s - c] != INF:
+                dp[s] = min(dp[s], dp[s - c] + 1)
+    return dp[amount] if dp[amount] != INF else -1
+
+
+def run_tests_lcs():
+    tests = [
+        (("ABCBDAB", "BDCAB"), 4),
+        (("AGGTAB", "GXTXAYB"), 4),
+        (("ABC", "ABC"), 3),
+        (("ABC", "DEF"), 0),
+        (("A", "A"), 1),
+    ]
+    print("=" * 60)
+    print("Тесты для задачи: Наибольшая общая подпоследовательность (LCS)")
+    print("=" * 60)
+    passed = 0
+    for (s1, s2), expected in tests:
+        result = lcs(s1, s2)
+        if result == expected:
+            passed += 1
+        print(f" LCS('{s1}', '{s2}') = {result} (ожидалось {expected})")
+    print(f"\nПройдено тестов: {passed}/{len(tests)}\n")
+
+
+def run_tests_levenshtein():
+    tests = [
+        (("kitten", "sitting"), 3),
+        (("sunday", "saturday"), 3),
+        (("abc", "abc"), 0),
+        (("", "abc"), 3),
+        (("abc", ""), 3),
+    ]
+    print("=" * 60)
+    print("Тесты для задачи: Редакционное расстояние Левенштейна")
+    print("=" * 60)
+    passed = 0
+    for (s1, s2), expected in tests:
+        result = levenshtein(s1, s2)
+        if result == expected:
+            passed += 1
+        print(f" lev('{s1}', '{s2}') = {result} (ожидалось {expected})")
+    print(f"\nПройдено тестов: {passed}/{len(tests)}\n")
+
+
+def run_tests_coin_change():
+    tests = [
+        (([1, 5, 10, 25], 30), 2),
+        (([1, 3, 4], 6), 2),
+        (([2], 3), -1),
+        (([1], 0), 0),
+        (([1, 2, 8], 11), 3),
+    ]
+    print("=" * 60)
+    print("Тесты для задачи: Размен монет (Coin Change)")
+    print("=" * 60)
+    passed = 0
+    for (coins, amount), expected in tests:
+        result = coin_change(coins, amount)
+        if result == expected:
+            passed += 1
+        print(f" coins={coins}, amount={amount} → {result} (ожидалось {expected})")
+    print(f"\nПройдено тестов: {passed}/{len(tests)}\n")
+
+
+if __name__ == "__main__":
+    run_tests_lcs()
+    run_tests_levenshtein()
+    run_tests_coin_change()
