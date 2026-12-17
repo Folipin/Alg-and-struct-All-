@@ -1,0 +1,523 @@
+import tkinter as tk
+from tkinter import messagebox
+
+# ============================================================
+# ЦВЕТА УЗЛОВ
+# ============================================================
+RED = "RED"
+BLACK = "BLACK"
+
+
+# ============================================================
+# КЛАСС УЗЛА КРАСНО-ЧЁРНОГО ДЕРЕВА
+# ============================================================
+class RBNode:
+    def __init__(self, val, color=RED):
+        self.val = val
+        self.color = color
+        self.left = None
+        self.right = None
+        self.parent = None  # ссылка на родителя (нужна для RBT)
+
+
+# ============================================================
+# КЛАСС КРАСНО-ЧЁРНОГО ДЕРЕВА
+# ============================================================
+class RedBlackTree:
+    def __init__(self):
+        self.NIL = RBNode(0, BLACK)  # фиктивный лист
+        self.root = self.NIL
+
+    # --- ВРАЩЕНИЯ ---
+    def left_rotate(self, x):
+        """Левое вращение вокруг узла x"""
+        y = x.right
+        x.right = y.left
+
+        if y.left != self.NIL:
+            y.left.parent = x
+
+        y.parent = x.parent
+
+        if x.parent is None:
+            self.root = y
+        elif x == x.parent.left:
+            x.parent.left = y
+        else:
+            x.parent.right = y
+
+        y.left = x
+        x.parent = y
+
+    def right_rotate(self, x):
+        """Правое вращение вокруг узла x"""
+        y = x.left
+        x.left = y.right
+
+        if y.right != self.NIL:
+            y.right.parent = x
+
+        y.parent = x.parent
+
+        if x.parent is None:
+            self.root = y
+        elif x == x.parent.right:
+            x.parent.right = y
+        else:
+            x.parent.left = y
+
+        y.right = x
+        x.parent = y
+
+    # --- ВСТАВКА ---
+    def insert(self, val):
+        """Вставка узла с балансировкой"""
+        new_node = RBNode(val, RED)
+        new_node.left = self.NIL
+        new_node.right = self.NIL
+
+        parent = None
+        current = self.root
+
+        # Находим место для вставки (как в BST)
+        while current != self.NIL:
+            parent = current
+            if new_node.val < current.val:
+                current = current.left
+            else:
+                current = current.right
+
+        new_node.parent = parent
+
+        if parent is None:
+            self.root = new_node
+        elif new_node.val < parent.val:
+            parent.left = new_node
+        else:
+            parent.right = new_node
+
+        # Восстанавливаем свойства красно-чёрного дерева
+        self._insert_fixup(new_node)
+
+    def _insert_fixup(self, z):
+        """Балансировка после вставки"""
+        while z.parent.color == RED:
+            if z.parent == z.parent.parent.left:
+                uncle = z.parent.parent.right
+
+                # Случай 1: дядя красный
+                if uncle.color == RED:
+                    z.parent.color = BLACK
+                    uncle.color = BLACK
+                    z.parent.parent.color = RED
+                    z = z.parent.parent
+                else:
+                    # Случай 2: дядя чёрный, z - правый ребёнок
+                    if z == z.parent.right:
+                        z = z.parent
+                        self.left_rotate(z)
+
+                    # Случай 3: дядя чёрный, z - левый ребёнок
+                    z.parent.color = BLACK
+                    z.parent.parent.color = RED
+                    self.right_rotate(z.parent.parent)
+            else:
+                # Симметричные случаи (зеркальные)
+                uncle = z.parent.parent.left
+
+                if uncle.color == RED:
+                    z.parent.color = BLACK
+                    uncle.color = BLACK
+                    z.parent.parent.color = RED
+                    z = z.parent.parent
+                else:
+                    if z == z.parent.left:
+                        z = z.parent
+                        self.right_rotate(z)
+
+                    z.parent.color = BLACK
+                    z.parent.parent.color = RED
+                    self.left_rotate(z.parent.parent)
+
+        self.root.color = BLACK
+
+    # --- УДАЛЕНИЕ ---
+    def delete(self, val):
+        """Удаление узла с балансировкой"""
+        z = self._find_node(val)
+        if z == self.NIL:
+            return False
+
+        y = z
+        y_original_color = y.color
+
+        if z.left == self.NIL:
+            x = z.right
+            self._transplant(z, z.right)
+        elif z.right == self.NIL:
+            x = z.left
+            self._transplant(z, z.left)
+        else:
+            y = self._minimum(z.right)
+            y_original_color = y.color
+            x = y.right
+
+            if y.parent == z:
+                x.parent = y
+            else:
+                self._transplant(y, y.right)
+                y.right = z.right
+                y.right.parent = y
+
+            self._transplant(z, y)
+            y.left = z.left
+            y.left.parent = y
+            y.color = z.color
+
+        if y_original_color == BLACK:
+            self._delete_fixup(x)
+
+        return True
+
+    def _transplant(self, u, v):
+        """Заменяет поддерево u на поддерево v"""
+        if u.parent is None:
+            self.root = v
+        elif u == u.parent.left:
+            u.parent.left = v
+        else:
+            u.parent.right = v
+        v.parent = u.parent
+
+    def _delete_fixup(self, x):
+        """Балансировка после удаления"""
+        while x != self.root and x.color == BLACK:
+            if x == x.parent.left:
+                w = x.parent.right
+
+                # Случай 1: брат красный
+                if w.color == RED:
+                    w.color = BLACK
+                    x.parent.color = RED
+                    self.left_rotate(x.parent)
+                    w = x.parent.right
+
+                # Случай 2: брат чёрный, оба ребёнка чёрные
+                if w.left.color == BLACK and w.right.color == BLACK:
+                    w.color = RED
+                    x = x.parent
+                else:
+                    # Случай 3: брат чёрный, левый ребёнок красный
+                    if w.right.color == BLACK:
+                        w.left.color = BLACK
+                        w.color = RED
+                        self.right_rotate(w)
+                        w = x.parent.right
+
+                    # Случай 4: брат чёрный, правый ребёнок красный
+                    w.color = x.parent.color
+                    x.parent.color = BLACK
+                    w.right.color = BLACK
+                    self.left_rotate(x.parent)
+                    x = self.root
+            else:
+                # Симметричные случаи
+                w = x.parent.left
+
+                if w.color == RED:
+                    w.color = BLACK
+                    x.parent.color = RED
+                    self.right_rotate(x.parent)
+                    w = x.parent.left
+
+                if w.right.color == BLACK and w.left.color == BLACK:
+                    w.color = RED
+                    x = x.parent
+                else:
+                    if w.left.color == BLACK:
+                        w.right.color = BLACK
+                        w.color = RED
+                        self.left_rotate(w)
+                        w = x.parent.left
+
+                    w.color = x.parent.color
+                    x.parent.color = BLACK
+                    w.left.color = BLACK
+                    self.right_rotate(x.parent)
+                    x = self.root
+
+        x.color = BLACK
+
+    # --- ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ---
+    def _find_node(self, val):
+        """Поиск узла по значению"""
+        current = self.root
+        while current != self.NIL:
+            if val == current.val:
+                return current
+            elif val < current.val:
+                current = current.left
+            else:
+                current = current.right
+        return self.NIL
+
+    def _minimum(self, node):
+        """Найти узел с минимальным значением в поддереве"""
+        while node.left != self.NIL:
+            node = node.left
+        return node
+
+    def inorder(self, node=None, result=None):
+        """Обход в порядке возрастания"""
+        if result is None:
+            result = []
+        if node is None:
+            node = self.root
+        if node != self.NIL:
+            self.inorder(node.left, result)
+            result.append(node.val)
+            self.inorder(node.right, result)
+        return result
+
+
+# ============================================================
+# ВИЗУАЛИЗАТОР НА TKINTER
+# ============================================================
+class RBTreeVisualizer:
+    def __init__(self, master):
+        self.master = master
+        self.master.title("Красно-чёрное дерево: Визуализация")
+        self.master.geometry("900x700")
+        self.master.configure(bg="#f0f0f0")
+
+        self.tree = RedBlackTree()
+
+        # --- Верхняя панель управления ---
+        control_frame = tk.Frame(master, bg="#f0f0f0", pady=10)
+        control_frame.pack(fill=tk.X)
+
+        tk.Label(control_frame, text="Значение:", bg="#f0f0f0",
+                 font=("Arial", 12)).pack(side=tk.LEFT, padx=5)
+
+        self.entry = tk.Entry(control_frame, width=10, font=("Arial", 12))
+        self.entry.pack(side=tk.LEFT, padx=5)
+        self.entry.bind("<Return>", lambda e: self.insert_value())
+
+        tk.Button(control_frame, text="Вставить", command=self.insert_value,
+                  bg="#4CAF50", fg="white", font=("Arial", 11, "bold"),
+                  width=10).pack(side=tk.LEFT, padx=5)
+
+        tk.Button(control_frame, text="Удалить", command=self.delete_value,
+                  bg="#f44336", fg="white", font=("Arial", 11, "bold"),
+                  width=10).pack(side=tk.LEFT, padx=5)
+
+        tk.Button(control_frame, text="Очистить всё", command=self.clear_tree,
+                  bg="#ff9800", fg="white", font=("Arial", 11, "bold"),
+                  width=12).pack(side=tk.LEFT, padx=5)
+
+        tk.Button(control_frame, text="Пример", command=self.load_example,
+                  bg="#2196F3", fg="white", font=("Arial", 11, "bold"),
+                  width=10).pack(side=tk.LEFT, padx=5)
+
+        # --- Информационная панель ---
+        info_frame = tk.Frame(master, bg="#f0f0f0")
+        info_frame.pack(fill=tk.X, padx=10)
+
+        self.info_label = tk.Label(info_frame, text="Inorder: []",
+                                   bg="#f0f0f0", font=("Consolas", 11))
+        self.info_label.pack(side=tk.LEFT)
+
+        # --- Canvas для рисования дерева ---
+        canvas_frame = tk.Frame(master, bg="white", relief=tk.SUNKEN, bd=2)
+        canvas_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+
+        self.canvas = tk.Canvas(canvas_frame, bg="white", highlightthickness=0)
+        self.canvas.pack(fill=tk.BOTH, expand=True)
+
+        self.canvas.bind("<Configure>", self.on_canvas_resize)
+
+        # --- Легенда ---
+        legend_frame = tk.Frame(master, bg="#f0f0f0", pady=5)
+        legend_frame.pack(fill=tk.X, padx=10)
+
+        tk.Label(legend_frame, text="🔴 Красный узел    |    ⚫ Чёрный узел",
+                 bg="#f0f0f0", font=("Arial", 10)).pack()
+
+    def on_canvas_resize(self, event):
+        """Перерисовка при изменении размера окна"""
+        self.draw_tree()
+
+    # --- Операции ---
+    def insert_value(self):
+        val = self.entry.get().strip()
+        if not val:
+            return
+        try:
+            val = int(val)
+        except ValueError:
+            messagebox.showerror("Ошибка", "Введите целое число!")
+            return
+
+        self.tree.insert(val)
+        self.entry.delete(0, tk.END)
+        self.update_info()
+        self.draw_tree()
+
+    def delete_value(self):
+        val = self.entry.get().strip()
+        if not val:
+            return
+        try:
+            val = int(val)
+        except ValueError:
+            messagebox.showerror("Ошибка", "Введите целое число!")
+            return
+
+        if not self.tree.delete(val):
+            messagebox.showwarning("Внимание", f"Узел {val} не найден!")
+            return
+
+        self.entry.delete(0, tk.END)
+        self.update_info()
+        self.draw_tree()
+
+    def clear_tree(self):
+        self.tree = RedBlackTree()
+        self.update_info()
+        self.draw_tree()
+
+    def load_example(self):
+        """Загрузить пример"""
+        self.tree = RedBlackTree()
+        example = [7, 3, 18, 10, 22, 8, 11, 26]
+        for val in example:
+            self.tree.insert(val)
+        self.update_info()
+        self.draw_tree()
+
+    def update_info(self):
+        """Обновить информационные метки"""
+        inorder = self.tree.inorder()
+        self.info_label.config(text=f"Inorder: {inorder}")
+
+    # --- Рисование дерева ---
+    def draw_tree(self):
+        """Отрисовка дерева на canvas"""
+        self.canvas.delete("all")
+        if self.tree.root == self.tree.NIL:
+            self.canvas.create_text(self.canvas.winfo_width() // 2,
+                                    self.canvas.winfo_height() // 2,
+                                    text="Дерево пусто. Вставьте числа!",
+                                    font=("Arial", 16), fill="gray")
+            return
+
+        # Вычисляем позиции узлов
+        positions = {}
+        self._assign_positions(self.tree.root, 0, 0, positions)
+
+        if not positions:
+            return
+
+        canvas_width = self.canvas.winfo_width()
+        canvas_height = self.canvas.winfo_height()
+
+        min_x = min(p[0] for p in positions.values())
+        max_x = max(p[0] for p in positions.values())
+        min_y = min(p[1] for p in positions.values())
+        max_y = max(p[1] for p in positions.values())
+
+        range_x = max_x - min_x if max_x != min_x else 1
+        range_y = max_y - min_y if max_y != min_y else 1
+
+        margin_x = 60
+        margin_y = 60
+        usable_w = canvas_width - 2 * margin_x
+        usable_h = canvas_height - 2 * margin_y
+
+        scale_x = usable_w / range_x
+        scale_y = usable_h / range_y
+        scale = min(scale_x, scale_y)
+
+        offset_x = margin_x + (usable_w - range_x * scale) / 2 - min_x * scale
+        offset_y = margin_y + (usable_h - range_y * scale) / 2 - min_y * scale
+
+        scaled_positions = {
+            node: (x * scale + offset_x, y * scale + offset_y)
+            for node, (x, y) in positions.items()
+        }
+
+        # Рисуем рёбра
+        self._draw_edges(self.tree.root, scaled_positions)
+
+        # Рисуем узлы
+        self._draw_nodes(self.tree.root, scaled_positions)
+
+    def _assign_positions(self, node, depth, x_pos, positions):
+        """Назначаем позиции узлам"""
+        if node == self.tree.NIL:
+            return
+
+        left_count = self._count_nodes(node.left)
+        positions[node] = (x_pos + left_count, depth)
+
+        self._assign_positions(node.left, depth + 1, x_pos, positions)
+        self._assign_positions(node.right, depth + 1, x_pos + left_count + 1, positions)
+
+    def _count_nodes(self, node):
+        """Посчитать количество узлов в поддереве"""
+        if node == self.tree.NIL:
+            return 0
+        return 1 + self._count_nodes(node.left) + self._count_nodes(node.right)
+
+    def _draw_edges(self, node, positions):
+        """Рисуем рёбра"""
+        if node == self.tree.NIL:
+            return
+
+        if node.left != self.tree.NIL:
+            x1, y1 = positions[node]
+            x2, y2 = positions[node.left]
+            self.canvas.create_line(x1, y1, x2, y2, fill="#555555", width=2)
+            self._draw_edges(node.left, positions)
+
+        if node.right != self.tree.NIL:
+            x1, y1 = positions[node]
+            x2, y2 = positions[node.right]
+            self.canvas.create_line(x1, y1, x2, y2, fill="#555555", width=2)
+            self._draw_edges(node.right, positions)
+
+    def _draw_nodes(self, node, positions):
+        """Рисуем узлы с цветами"""
+        if node == self.tree.NIL:
+            return
+
+        x, y = positions[node]
+        radius = 28
+
+        # Цвет узла
+        fill_color = "#ff6b6b" if node.color == RED else "#2c3e50"
+        text_color = "white"
+
+        # Рисуем круг
+        self.canvas.create_oval(x - radius, y - radius,
+                                x + radius, y + radius,
+                                fill=fill_color, outline="#000000", width=2)
+
+        # Значение узла
+        self.canvas.create_text(x, y,
+                                text=str(node.val),
+                                font=("Arial", 13, "bold"),
+                                fill=text_color)
+
+        # Рекурсивно рисуем детей
+        self._draw_nodes(node.left, positions)
+        self._draw_nodes(node.right, positions)
+
+
+# ============================================================
+# ЗАПУСК ПРИЛОЖЕНИЯ
+# ============================================================
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = RBTreeVisualizer(root)
+    root.mainloop()
