@@ -1,0 +1,142 @@
+import heapq
+
+
+# ============================================================
+# ЗАДАЧА A: Максимальное количество активностей
+# ============================================================
+def activity_selection(activities):
+    sorted_activities = sorted(activities, key=lambda x: x[1])
+    selected = []
+    last_end = -1
+    for start, end in sorted_activities:
+        if start >= last_end:
+            selected.append((start, end))
+            last_end = end
+    return selected
+
+
+# ============================================================
+# ЗАДАЧА B: Дробный рюкзак
+# ============================================================
+def fractional_knapsack(items, capacity):
+    items_with_ratio = [(cost, weight, cost / weight) for cost, weight in items]
+    items_with_ratio.sort(key=lambda x: x[2], reverse=True)
+    
+    total_cost = 0
+    taken = []
+    remaining_capacity = capacity
+    
+    for cost, weight, ratio in items_with_ratio:
+        if remaining_capacity == 0:
+            break
+        if weight <= remaining_capacity:
+            taken.append((cost, weight, 1.0))
+            total_cost += cost
+            remaining_capacity -= weight
+        else:
+            fraction = remaining_capacity / weight
+            taken.append((cost, weight, fraction))
+            total_cost += cost * fraction
+            remaining_capacity = 0
+    
+    return total_cost, taken
+
+
+# ============================================================
+# ЗАДАЧА C: Минимальная стоимость соединения кабелей
+# ============================================================
+def min_cost_to_connect_cables(cables):
+    if len(cables) <= 1:
+        return 0
+    
+    heapq.heapify(cables)
+    total_cost = 0
+    
+    while len(cables) > 1:
+        first = heapq.heappop(cables)
+        second = heapq.heappop(cables)
+        cost = first + second
+        total_cost += cost
+        heapq.heappush(cables, cost)
+    
+    return total_cost
+
+
+# ============================================================
+# ТЕСТЫ И ЗАПУСК
+# ============================================================
+if __name__ == "__main__":
+    print("=" * 70)
+    print("ЛАБОРАТОРНАЯ РАБОТА 9: ЖАДНЫЕ АЛГОРИТМЫ")
+    print("=" * 70)
+    
+    # --- ЗАДАЧА A: Активности ---
+    print("\n" + "=" * 70)
+    print("ЗАДАЧА A: Максимальное количество активностей")
+    print("=" * 70)
+    
+    activities_tests = [
+        [(1, 4), (3, 5), (0, 6), (5, 7), (3, 8), (5, 9), (6, 10), (8, 11), (8, 12), (2, 13), (12, 14)],
+        [(1, 2), (3, 4), (5, 6), (7, 8)],
+        [(1, 10), (2, 3), (4, 5), (6, 7)],
+        [(1, 5), (2, 6), (3, 7), (4, 8)],
+        [(1, 2)],
+        [],
+        [(1, 3), (2, 4), (3, 5), (4, 6), (5, 7)],
+    ]
+    
+    for i, activities in enumerate(activities_tests, 1):
+        selected = activity_selection(activities)
+        print(f"\nТест {i}: {activities}")
+        print(f"  Выбрано: {selected}")
+        print(f"  Количество: {len(selected)}")
+    
+    # --- ЗАДАЧА B: Дробный рюкзак ---
+    print("\n" + "=" * 70)
+    print("ЗАДАЧА B: Дробный рюкзак")
+    print("=" * 70)
+    
+    knapsack_tests = [
+        ([(60, 10), (100, 20), (120, 30)], 50),
+        ([(10, 1), (20, 2), (30, 3)], 5),
+        ([(100, 10)], 5),
+        ([(10, 5), (20, 10), (30, 15)], 20),
+        ([(50, 10), (60, 20), (70, 30)], 50),
+        ([(10, 1), (20, 2), (30, 3)], 0),
+        ([(15, 3), (25, 5), (35, 7), (45, 9)], 15),
+    ]
+    
+    for i, (items, capacity) in enumerate(knapsack_tests, 1):
+        total_cost, taken = fractional_knapsack(items, capacity)
+        print(f"\nТест {i}: предметы={items}, вместимость={capacity}")
+        print(f"  Максимальная стоимость: {total_cost:.2f}")
+        print(f"  Взято:")
+        for cost, weight, fraction in taken:
+            if fraction == 1.0:
+                print(f"    - ({cost}, {weight}) целиком")
+            else:
+                print(f"    - ({cost}, {weight}) × {fraction:.2%}")
+    
+    # --- ЗАДАЧА C: Соединение кабелей ---
+    print("\n" + "=" * 70)
+    print("ЗАДАЧА C: Минимальная стоимость соединения кабелей")
+    print("=" * 70)
+    
+    cables_tests = [
+        [4, 3, 2, 6],
+        [1, 2, 3, 4, 5],
+        [10],
+        [5, 5, 5, 5],
+        [1, 1, 1, 1, 1],
+        [2, 3, 4, 5, 6, 7],
+        [8, 4, 6, 2],
+    ]
+    
+    for i, cables in enumerate(cables_tests, 1):
+        cost = min_cost_to_connect_cables(cables.copy())
+        print(f"\nТест {i}: кабели={cables}")
+        print(f"  Минимальная стоимость: {cost}")
+    
+    print("\n" + "=" * 70)
+    print("ВСЕ ТЕСТЫ ЗАВЕРШЕНЫ")
+    print("=" * 70)
