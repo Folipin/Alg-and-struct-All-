@@ -1,0 +1,129 @@
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+
+def build_tree(values):
+    """Построение бинарного дерева из списка (уровневый обход)."""
+    if not values or values[0] is None:
+        return None
+
+    root = TreeNode(values[0])
+    queue = [root]
+    i = 1
+
+    while queue and i < len(values):
+        node = queue.pop(0)
+
+        if i < len(values):
+            if values[i] is not None:
+                node.left = TreeNode(values[i])
+                queue.append(node.left)
+            i += 1
+
+        if i < len(values):
+            if values[i] is not None:
+                node.right = TreeNode(values[i])
+                queue.append(node.right)
+            i += 1
+
+    return root
+
+
+# ============================================================
+# ЗАДАЧА A: Симметричное дерево
+# ============================================================
+def is_symmetric(root):
+    if root is None:
+        return True
+
+    def mirror(left, right):
+        if left is None and right is None:
+            return True
+        if left is None or right is None:
+            return False
+        return (left.val == right.val and
+                mirror(left.left, right.right) and
+                mirror(left.right, right.left))
+
+    return mirror(root.left, root.right)
+
+
+# ============================================================
+# ЗАДАЧА B: Диаметр бинарного дерева
+# ============================================================
+def diameter_of_binary_tree(root):
+    max_diameter = [0]
+
+    def height(node):
+        if node is None:
+            return 0
+        left_h = height(node.left)
+        right_h = height(node.right)
+        max_diameter[0] = max(max_diameter[0], left_h + right_h)
+        return 1 + max(left_h, right_h)
+
+    height(root)
+    return max_diameter[0]
+
+
+# ============================================================
+# ЗАДАЧА C: Кузены в бинарном дереве
+# ============================================================
+def is_cousins(root, x, y):
+    def find_node(node, target, depth, parent):
+        if node is None:
+            return None
+        if node.val == target:
+            return (depth, parent)
+        result = find_node(node.left, target, depth + 1, node.val)
+        if result:
+            return result
+        return find_node(node.right, target, depth + 1, node.val)
+
+    x_info = find_node(root, x, 0, None)
+    y_info = find_node(root, y, 0, None)
+
+    if x_info is None or y_info is None:
+        return False
+
+    x_depth, x_parent = x_info
+    y_depth, y_parent = y_info
+
+    return x_depth == y_depth and x_parent != y_parent
+
+
+# ============================================================
+# Вывод по примерам из задания
+# ============================================================
+if __name__ == "__main__":
+
+    # --- ЗАДАЧА A ---
+    print("ЗАДАЧА A: Симметричное дерево")
+
+    root1 = build_tree([1, 2, 2, 3, 4, 4, 3])
+    print(f"Вход: [1,2,2,3,4,4,3]  ->  Выход: {is_symmetric(root1)}")
+
+    root2 = build_tree([1, 2, 2, None, 3, None, 3])
+    print(f"Вход: [1,2,2,null,3,null,3]  ->  Выход: {is_symmetric(root2)}")
+
+    # --- ЗАДАЧА B ---
+    print("\nЗАДАЧА B: Диаметр бинарного дерева")
+
+    root3 = build_tree([1, 2, 3, 4, 5])
+    print(f"Вход: [1,2,3,4,5]  ->  Выход: {diameter_of_binary_tree(root3)}")
+
+    root4 = build_tree([1, 2])
+    print(f"Вход: [1,2]  ->  Выход: {diameter_of_binary_tree(root4)}")
+
+    # --- ЗАДАЧА C ---
+    print("\nЗАДАЧА C: Кузены в бинарном дереве")
+
+    root5 = build_tree([1, 2, 3, 4])
+    print(f"Вход: [1,2,3,4], x=4, y=3  ->  Выход: {is_cousins(root5, 4, 3)}")
+
+    root6 = build_tree([1, 2, 3, None, 4, None, 5])
+    print(f"Вход: [1,2,3,null,4,null,5], x=5, y=4  ->  Выход: {is_cousins(root6, 5, 4)}")
+подготовь защиту
