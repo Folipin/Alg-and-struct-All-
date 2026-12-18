@@ -1,0 +1,260 @@
+import heapq
+
+
+
+class BinaryHeap:
+    def __init__(self, is_min=True):
+        self.heap = []
+        self.is_min = is_min
+
+    def _compare(self, a, b):
+
+        if self.is_min:
+            return a < b
+        return a > b
+
+    def _parent(self, i):
+        return (i - 1) // 2
+
+    def _left_child(self, i):
+        return 2 * i + 1
+
+    def _right_child(self, i):
+        return 2 * i + 2
+
+    def _sift_up(self, i):
+
+        while i > 0:
+            parent = self._parent(i)
+            if self._compare(self.heap[i], self.heap[parent]):
+                self.heap[i], self.heap[parent] = self.heap[parent], self.heap[i]
+                i = parent
+            else:
+                break
+
+    def _sift_down(self, i):
+
+        n = len(self.heap)
+        while True:
+            best = i
+            left = self._left_child(i)
+            right = self._right_child(i)
+
+            if left < n and self._compare(self.heap[left], self.heap[best]):
+                best = left
+            if right < n and self._compare(self.heap[right], self.heap[best]):
+                best = right
+
+            if best == i:
+                break
+
+            self.heap[i], self.heap[best] = self.heap[best], self.heap[i]
+            i = best
+
+    def insert(self, val):
+
+        self.heap.append(val)
+        self._sift_up(len(self.heap) - 1)
+
+    def find_extreme(self):
+
+        if not self.heap:
+            return None
+        return self.heap[0]
+
+    def delete_extreme(self):
+
+        if not self.heap:
+            return None
+        if len(self.heap) == 1:
+            return self.heap.pop()
+
+        extreme = self.heap[0]
+        self.heap[0] = self.heap.pop()
+        self._sift_down(0)
+        return extreme
+
+    def merge(self, other):
+
+        for val in other.heap:
+            self.insert(val)
+
+    def size(self):
+        return len(self.heap)
+
+    def __str__(self):
+        return str(self.heap)
+
+
+
+class LeftistNode:
+    def __init__(self, val):
+        self.val = val
+        self.left = None
+        self.right = None
+        self.s = 1
+
+
+class LeftistHeap:
+    def __init__(self):
+        self.root = None
+
+    def _merge_nodes(self, h1, h2):
+
+        if h1 is None:
+            return h2
+        if h2 is None:
+            return h1
+
+
+        if h1.val > h2.val:
+            h1, h2 = h2, h1
+
+
+        h1.right = self._merge_nodes(h1.right, h2)
+
+
+        s_left = h1.left.s if h1.left else 0
+        s_right = h1.right.s if h1.right else 0
+
+        if s_left < s_right:
+            h1.left, h1.right = h1.right, h1.left
+
+        # Обновляем s-value
+        h1.s = (h1.right.s if h1.right else 0) + 1
+
+        return h1
+
+    def insert(self, val):
+
+        new_node = LeftistNode(val)
+        self.root = self._merge_nodes(self.root, new_node)
+
+    def find_min(self):
+
+        if self.root is None:
+            return None
+        return self.root.val
+
+    def delete_min(self):
+
+        if self.root is None:
+            return None
+
+        min_val = self.root.val
+        self.root = self._merge_nodes(self.root.left, self.root.right)
+        return min_val
+
+    def merge(self, other):
+
+        self.root = self._merge_nodes(self.root, other.root)
+        other.root = None
+
+    def size(self):
+
+
+        def count(node):
+            if node is None:
+                return 0
+            return 1 + count(node.left) + count(node.right)
+
+        return count(self.root)
+
+    def to_list(self):
+
+        result = []
+
+        def traverse(node):
+            if node:
+                result.append(node.val)
+                traverse(node.left)
+                traverse(node.right)
+
+        traverse(self.root)
+        return result
+
+
+
+if __name__ == "__main__":
+    print("=" * 70)
+    print("ЛАБОРАТОРНАЯ РАБОТА 11: КУЧИ")
+    print("=" * 70)
+
+    # --- ДВОИЧНАЯ КУЧА (MIN) ---
+    print("\n" + "=" * 70)
+    print("ЧАСТЬ 1: ДВОИЧНАЯ КУЧА (Min-Heap)")
+    print("=" * 70)
+
+    bh = BinaryHeap(is_min=True)
+    print("\nВставляем: 5, 3, 8, 1, 9, 2, 7")
+    for val in [5, 3, 8, 1, 9, 2, 7]:
+        bh.insert(val)
+    print(f"Куча: {bh}")
+    print(f"Минимум: {bh.find_extreme()}")
+
+    print("\nУдаляем минимум 3 раза:")
+    for _ in range(3):
+        print(f"  Удалён: {bh.delete_extreme()}, куча: {bh}")
+
+    print(f"\nТекущий минимум: {bh.find_extreme()}")
+
+
+    print("\n" + "-" * 70)
+    print("Слияние двух двоичных куч:")
+    bh1 = BinaryHeap(is_min=True)
+    bh2 = BinaryHeap(is_min=True)
+    for v in [10, 20, 30]:
+        bh1.insert(v)
+    for v in [5, 15, 25]:
+        bh2.insert(v)
+    print(f"Куча 1: {bh1}")
+    print(f"Куча 2: {bh2}")
+    bh1.merge(bh2)
+    print(f"После слияния: {bh1}")
+
+    # --- ДВОИЧНАЯ КУЧА (MAX) ---
+    print("\n" + "-" * 70)
+    print("Max-Heap:")
+    max_heap = BinaryHeap(is_min=False)
+    for val in [5, 3, 8, 1, 9, 2, 7]:
+        max_heap.insert(val)
+    print(f"Куча: {max_heap}")
+    print(f"Максимум: {max_heap.find_extreme()}")
+
+    # --- ЛЕВОСТОРОННЯЯ КУЧА ---
+    print("\n" + "=" * 70)
+    print("ЧАСТЬ 2: ЛЕВОСТОРОННЯЯ КУЧА (Leftist Heap)")
+    print("=" * 70)
+
+    lh = LeftistHeap()
+    print("\nВставляем: 5, 3, 8, 1, 9, 2, 7")
+    for val in [5, 3, 8, 1, 9, 2, 7]:
+        lh.insert(val)
+    print(f"Все элементы: {lh.to_list()}")
+    print(f"Минимум: {lh.find_min()}")
+    print(f"Размер: {lh.size()}")
+
+    print("\nУдаляем минимум 3 раза:")
+    for _ in range(3):
+        print(f"  Удалён: {lh.delete_min()}")
+    print(f"Текущий минимум: {lh.find_min()}")
+    print(f"Размер: {lh.size()}")
+
+    # --- СЛИЯНИЕ ЛЕВОСТОРОННИХ КУЧ ---
+    print("\n" + "-" * 70)
+    print("Слияние двух левосторонних куч:")
+    lh1 = LeftistHeap()
+    lh2 = LeftistHeap()
+    for v in [10, 20, 30]:
+        lh1.insert(v)
+    for v in [5, 15, 25]:
+        lh2.insert(v)
+    print(f"Куча 1: {lh1.to_list()} (min={lh1.find_min()})")
+    print(f"Куча 2: {lh2.to_list()} (min={lh2.find_min()})")
+    lh1.merge(lh2)
+    print(f"После слияния: {lh1.to_list()} (min={lh1.find_min()})")
+    print(f"Размер объединённой кучи: {lh1.size()}")
+
+    print("\n" + "=" * 70)
+    print("ВСЕ ТЕСТЫ ЗАВЕРШЕНЫ")
+    print("=" * 70)
